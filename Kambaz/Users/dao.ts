@@ -1,45 +1,33 @@
+import model from "./model";
 import { v4 as uuidv4 } from "uuid";
-export default function UsersDao(db) {
-  const findAllUsers = () => db.users;
-  const findUserById = (userId) =>
-    db.users.find((user) => user._id === userId);
-  const findUserByUsername = (username) =>
-    db.users.find((user) => user.username === username);
+export default function UsersDao() {
+  const findAllUsers = () => model.find();
+  const findUserById = (userId) => model.findById(userId);
+  const findUserByUsername = (username) => model.findOne({ username: username });
   const findUserByCredentials = (username, password) =>
-    db.users.find(
-      (user) => user.username === username && user.password === password,
-    );
-  const findUsersForCourse = (courseId) =>
-    db.users.filter((user) =>
-      db.enrollments.some(
-        (enrollment) =>
-          enrollment.user === user._id && enrollment.course === courseId,
-      ),
-    );
+    model.findOne({ username, password });
+  const findUsersByRole = (role) => model.find({ role });
+  const findUsersByPartialName = (partialName) => {
+    const regex = new RegExp(partialName, "i");
+    return model.find({
+      $or: [{ firstName: { $regex: regex } }, { lastName: { $regex: regex } }],
+    });
+  };
+  const updateUser = (userId, user) =>
+    model.updateOne({ _id: userId }, { $set: user });
+  const deleteUser = (userId) => model.findByIdAndDelete(userId);
   const createUser = (user) => {
     const newUser = { ...user, _id: uuidv4() };
-    db.users = [...db.users, newUser];
-    return newUser;
-  };
-  const updateUser = (userId, userUpdates) => {
-    db.users = db.users.map((u) =>
-      u._id === userId ? { ...u, ...userUpdates, _id: userId } : u,
-    );
-    return findUserById(userId);
-  };
-  const deleteUser = (userId) => {
-    db.users = db.users.filter((u) => u._id !== userId);
-    db.enrollments = db.enrollments.filter(
-      (enrollment) => enrollment.user !== userId,
-    );
+    return model.create(newUser);
   };
   return {
+    createUser,
     findAllUsers,
     findUserById,
     findUserByUsername,
     findUserByCredentials,
-    findUsersForCourse,
-    createUser,
+    findUsersByRole,
+    findUsersByPartialName,
     updateUser,
     deleteUser,
   };
